@@ -149,35 +149,4 @@ describe("MyDO", () => {
 });
 ```
 
-See `workers/tests/example-do.test.ts` for a complete example.
-
-**Known limitation:** Tests expecting DO methods to throw exceptions may cause "Failed to pop isolated storage stack frame" errors. Test error handling in route actions instead.
-
-## Adding a New Durable Object
-
-1. Create the class in `workers/my-do.ts`
-2. Export from `workers/app.ts`: `export { MyDO } from "./my-do"`
-3. Add binding to `wrangler.jsonc`:
-   ```jsonc
-   "durable_objects": {
-     "bindings": [{ "name": "MY_DO", "class_name": "MyDO" }]
-   }
-   ```
-4. Add migration (increment tag):
-   ```jsonc
-   "migrations": [
-     { "tag": "v1", "new_sqlite_classes": ["ExampleDO"] },
-     { "tag": "v2", "new_sqlite_classes": ["MyDO"] }
-   ]
-   ```
-5. `postinstall` runs `wrangler types` automatically; re-run `bun run cf-typegen` after binding changes to update `Env` types
-
-## Adding shadcn/ui Components
-
-Use `bunx` to run the shadcn CLI:
-
-```bash
-bunx --bun shadcn@latest add button card input
-```
-
-Components install to `app/components/ui/`.
+[34 more lines in file. Use offset=151 to continue.]

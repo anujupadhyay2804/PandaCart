@@ -1,6 +1,5 @@
 import type { Route } from "./+types/login";
 import { redirect, data, Form, useActionData, useNavigation } from "react-router";
-import { useState } from "react";
 import { Button } from "~/components/ui/button";
 import {
   Card,
@@ -38,43 +37,19 @@ export async function action({ request, context }: Route.ActionArgs) {
   const authId = env.AUTH_DO.idFromName("global");
   const authStub = env.AUTH_DO.get(authId);
 
-  if (intent === "login") {
+  if (intent === "email-login") {
     const email = formData.get("email") as string;
-    const password = formData.get("password") as string;
-    if (!email || !password) {
-      return data({ error: "Email and password are required", intent: "login" }, { status: 400 });
+    if (!email || !email.includes("@")) {
+      return data({ error: "Please enter a valid email address", intent: "email-login" }, { status: 400 });
     }
-    const result = await authStub.login(email, password);
+    const result = await authStub.loginWithEmail(email.trim().toLowerCase());
     if (!result.success) {
-      return data({ error: result.error ?? "Login failed", intent: "login" }, { status: 400 });
+      return data({ error: result.error ?? "Login failed", intent: "email-login" }, { status: 400 });
     }
     return redirect("/", {
       headers: {
-        "Set-Cookie": `pandacart_session=${result.token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${60 * 60 * 24 * 7}`,
-      },
-    });
-  }
-
-  if (intent === "register") {
-    const email = formData.get("email") as string;
-    const password = formData.get("password") as string;
-    const confirmPassword = formData.get("confirmPassword") as string;
-    if (!email || !password) {
-      return data({ error: "Email and password are required", intent: "register" }, { status: 400 });
-    }
-    if (password.length < 6) {
-      return data({ error: "Password must be at least 6 characters", intent: "register" }, { status: 400 });
-    }
-    if (password !== confirmPassword) {
-      return data({ error: "Passwords do not match", intent: "register" }, { status: 400 });
-    }
-    const result = await authStub.register(email, password);
-    if (!result.success) {
-      return data({ error: result.error ?? "Registration failed", intent: "register" }, { status: 400 });
-    }
-    return redirect("/", {
-      headers: {
-        "Set-Cookie": `pandacart_session=${result.token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${60 * 60 * 24 * 7}`,
+        // 30-day persistent cookie
+        "Set-Cookie": `pandacart_session=${result.token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${60 * 60 * 24 * 400}`,
       },
     });
   }
@@ -90,7 +65,7 @@ export async function action({ request, context }: Route.ActionArgs) {
     }
     return redirect("/admin", {
       headers: {
-        "Set-Cookie": `pandacart_session=${result.token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${60 * 60 * 24 * 7}`,
+        "Set-Cookie": `pandacart_session=${result.token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${60 * 60 * 24 * 400}`,
       },
     });
   }
@@ -102,7 +77,6 @@ export default function LoginPage() {
   const actionData = useActionData<typeof action>();
   const navigation = useNavigation();
   const isSubmitting = navigation.state === "submitting";
-  const [mode, setMode] = useState<"login" | "register">("login");
 
   const errorForIntent = (intent: string) =>
     actionData && "error" in actionData && actionData.intent === intent
@@ -136,30 +110,24 @@ export default function LoginPage() {
               </TabsList>
             </CardHeader>
 
-            {/* Customer Login/Register Tab */}
+            {/* Customer Email-Only Login */}
             <TabsContent value="customer">
               <CardContent className="space-y-4">
-                <CardDescription className="text-center text-sm">
-                  {mode === "login"
-                    ? "Sign in to your account"
-                    : "Create a new account"}
-                </CardDescription>
+                <div className="text-center space-y-1">
+                  <CardTitle className="text-lg">Welcome to PandaCart</CardTitle>
+                  <CardDescription className="text-sm">
+                    Enter your email to sign in or create an account instantly
+                  </CardDescription>
+                </div>
 
-                {/* Error message */}
-                {(errorForIntent("login") || errorForIntent("register")) && (
+                {errorForIntent("email-login") && (
                   <div className="rounded-lg bg-red-50 border border-red-200 p-3 text-center">
-                    <p className="text-sm text-red-600">
-                      {errorForIntent("login") || errorForIntent("register")}
-                    </p>
+                    <p className="text-sm text-red-600">{errorForIntent("email-login")}</p>
                   </div>
                 )}
 
                 <Form method="post" className="space-y-4">
-                  <input
-                    type="hidden"
-                    name="intent"
-                    value={mode === "login" ? "login" : "register"}
-                  />
+                  <input type="hidden" name="intent" value="email-login" />
 
                   <div className="space-y-2">
                     <Label htmlFor="email">Email Address</Label>
@@ -169,122 +137,16 @@ export default function LoginPage() {
                       type="email"
                       placeholder="you@gmail.com"
                       required
+                      autoComplete="email"
                       className="focus-visible:ring-emerald-500"
                     />
                   </div>
-
-                  <div className="space-y-2">
-                    <Label htmlFor="password">Password</Label>
-                    <Input
-                      id="password"
-                      name="password"
-                      type="password"
-                      placeholder={mode === "register" ? "At least 6 characters" : "Enter your password"}
-                      required
-                      minLength={mode === "register" ? 6 : undefined}
-                      className="focus-visible:ring-emerald-500"
-                    />
-                  </div>
-
-                  {mode === "register" && (
-                    <div className="space-y-2">
-                      <Label htmlFor="confirmPassword">Confirm Password</Label>
-                      <Input
-                        id="confirmPassword"
-                        name="confirmPassword"
-                        type="password"
-                        placeholder="Re-enter your password"
-                        required
-                        minLength={6}
-                        className="focus-visible:ring-emerald-500"
-                      />
-                    </div>
-                  )}
 
                   <Button
                     type="submit"
                     className="w-full bg-emerald-600 hover:bg-emerald-700 text-white"
                     disabled={isSubmitting}
                   >
-                    {isSubmitting
-                      ? mode === "login"
-                        ? "Signing in..."
-                        : "Creating account..."
-                      : mode === "login"
-                        ? "Sign In"
-                        : "Create Account"}
-                  </Button>
-                </Form>
+                    {isSubmitting ? "Signing in..." : "Continue with Email →"}
 
-                <div className="text-center">
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    className="text-sm text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50"
-                    onClick={() => setMode(mode === "login" ? "register" : "login")}
-                  >
-                    {mode === "login"
-                      ? "Don't have an account? Register"
-                      : "Already have an account? Sign In"}
-                  </Button>
-                </div>
-              </CardContent>
-            </TabsContent>
-
-            {/* Admin Login Tab */}
-            <TabsContent value="admin">
-              <CardContent className="space-y-4">
-                <CardDescription className="text-center text-sm">
-                  Access the admin dashboard
-                </CardDescription>
-
-                {errorForIntent("admin-login") && (
-                  <div className="rounded-lg bg-red-50 border border-red-200 p-3 text-center">
-                    <p className="text-sm text-red-600">
-                      {errorForIntent("admin-login")}
-                    </p>
-                  </div>
-                )}
-
-                <Form method="post" className="space-y-4">
-                  <input type="hidden" name="intent" value="admin-login" />
-                  <div className="space-y-2">
-                    <Label htmlFor="admin-username">Username</Label>
-                    <Input
-                      id="admin-username"
-                      value="admin"
-                      disabled
-                      className="bg-gray-50 text-gray-500"
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="admin-password">Password</Label>
-                    <Input
-                      id="admin-password"
-                      name="password"
-                      type="password"
-                      placeholder="Enter admin password"
-                      required
-                      className="focus-visible:ring-emerald-500"
-                    />
-                  </div>
-                  <Button
-                    type="submit"
-                    className="w-full bg-emerald-600 hover:bg-emerald-700 text-white"
-                    disabled={isSubmitting}
-                  >
-                    {isSubmitting ? "Signing in..." : "Login as Admin"}
-                  </Button>
-                </Form>
-              </CardContent>
-            </TabsContent>
-          </Tabs>
-        </Card>
-
-        <p className="text-center text-xs text-emerald-600/50 mt-6">
-          &copy; 2026 PandaCart. All rights reserved.
-        </p>
-      </div>
-    </div>
-  );
-}
+[67 more lines in file. Use offset=151 to continue.]

@@ -31,14 +31,27 @@ export default {
     const sessionToken = getCookie(request, "pandacart_session");
     let session: any = null;
 
+    // 400 days — max browsers allow; auto-renewed on every request = effectively forever
+    const COOKIE_MAX_AGE = 60 * 60 * 24 * 400;
+
     if (sessionToken) {
       const authId = env.AUTH_DO.idFromName("global");
       const authStub = env.AUTH_DO.get(authId);
       session = await authStub.getSession(sessionToken);
     }
 
-    return requestHandler(request, {
+    const response = await requestHandler(request, {
       cloudflare: { env, ctx, session },
     });
+
+    // Refresh the cookie on every valid request so it never expires
+    if (session?.valid && sessionToken) {
+      const newCookie = `pandacart_session=${sessionToken}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${COOKIE_MAX_AGE}`;
+      const mutable = new Response(response.body, response);
+      mutable.headers.append("Set-Cookie", newCookie);
+      return mutable;
+    }
+
+    return response;
   },
 } satisfies ExportedHandler<Env>;

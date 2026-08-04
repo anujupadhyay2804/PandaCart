@@ -148,26 +148,5 @@ export default function ProfilePage({ loaderData }: Route.ComponentProps) {
                 <Label>Email</Label>
                 <Input
                   value={session?.email || ""}
-                  disabled
-                  className="bg-gray-50 text-gray-500"
-                />
-              </div>
 
-              <Button
-                type="submit"
-                className="w-full bg-emerald-600 hover:bg-emerald-700 text-white py-6 text-base font-semibold"
-                disabled={isSubmitting}
-              >
-                {isSubmitting
-                  ? "Saving..."
-                  : isNewUser
-                    ? "Complete Profile & Start Shopping"
-                    : "Save Changes"}
-              </Button>
-            </Form>
-          </CardContent>
-        </Card>
-      </main>
-    </div>
-  );
-}
+[24 more lines in file. Use offset=151 to continue.]

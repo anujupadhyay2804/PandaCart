@@ -148,19 +148,5 @@ function DialogDescription({
         className
       )}
       {...props}
-    />
-  )
-}
 
-export {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogOverlay,
-  DialogPortal,
-  DialogTitle,
-  DialogTrigger,
-}
+[17 more lines in file. Use offset=151 to continue.]
